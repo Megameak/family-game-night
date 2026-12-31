@@ -13,7 +13,7 @@ async function openRoom(code,role,onMsg,onLink){
  cl.on('connect',()=>cl.subscribe(inn,{qos:1},er=>onLink(!er)));cl.on('close',()=>onLink(false));cl.on('error',()=>{});
  let chain=Promise.resolve();
  cl.on('message',(_,b)=>{b=new Uint8Array(b);chain=chain.then(async()=>{let m;try{m=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))}catch{return}onMsg(m)}).catch(e=>console.error(e))});
- return{cl,async send(m){if(!cl.connected)return;const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,e.encode(JSON.stringify(m)))),b=new Uint8Array(12+ct.length);b.set(iv);b.set(ct,12);cl.publish(out,b,{qos:1})},close(){cl.end(true)}}}
+ return{cl,async send(m,qos=1){if(!cl.connected)return;const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,e.encode(JSON.stringify(m)))),b=new Uint8Array(12+ct.length);b.set(iv);b.set(ct,12);cl.publish(out,b,{qos})},close(){cl.end(true)}}}
 // Finds the first relay that answers, so one being down doesn't stop the night
 async function pickBroker(){for(let i=0;i<BROKERS.length;i++){const ok=await new Promise(r=>{const c=mqtt.connect(BROKERS[i],{connectTimeout:6000,reconnectPeriod:0}),end=v=>{clearTimeout(t);c.end(true);r(v)},t=setTimeout(()=>end(false),6500);c.on('connect',()=>end(true));c.on('error',()=>end(false));c.on('close',()=>end(false))});if(ok)return i}return-1}
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};

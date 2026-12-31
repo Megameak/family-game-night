@@ -224,6 +224,9 @@ const JUMBLE={Animal:'elephant giraffe penguin octopus crocodile hedgehog kangar
 const WORDS=Object.entries(JUMBLE).flatMap(([c,w])=>w.split(' ').map(x=>({c,w:x})));
 const THINGS='🍎 🎩 🚲 🧀 🎸 🌵 🐸 🔑 🍕 ⚽ 🕯️ 🧦 🚀 📷 🎈 🥕 🐙 ☂️ 🍩 🔔 🎁 🦆 🪑 ✂️ 🧸 🍌 🐝 📚 🥄 🎺 👑 🍉 🐌 💡 🥚 🛴'.split(' ');
 const GAMES={
+ kart:{n:'Kart Chaos',min:1,pad:1,s:'Race, drift and throw chickens.'},
+ smash:{n:'Sumo Smash',min:1,pad:1,s:'Shove everyone out of the ring.'},
+ derby:{n:'Gallop Derby',min:1,pad:1,s:'Tap fast and jump the fences.'},
  quiz:{n:'Quick Quiz',min:1,q:1,s:'Four answers. One is right.'},
  tf:{n:'True or False',min:1,q:1,s:'Strange facts and sneaky fibs.'},
  films:{n:'Emoji Films',min:1,q:1,s:'Name the film from the emojis.'},

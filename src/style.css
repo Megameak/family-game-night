@@ -64,3 +64,13 @@ aside h3{margin-bottom:.3rem}.pl{display:flex;align-items:center;gap:.55rem;padd
 .gp button:last-child:nth-child(odd){grid-column:1/-1}
 .say{background:var(--pa);border-radius:1.2rem;padding:2rem;font:400 2.8rem/1.15 "Lilita One",sans-serif;text-align:center;text-wrap:balance;overflow-wrap:anywhere}.ph .say{font-size:1.6rem;padding:20px 16px}
 textarea{font:800 1.1rem/1.35 Nunito,sans-serif;width:100%;padding:.6em .7em;border:3px solid var(--ink);border-radius:.6em;background:#fff;color:var(--ink);resize:none}label{font-weight:800}.ph .big2{min-height:76px;font-size:1.6rem}.ph .ops{gap:10px}.ph .op{font-size:1.3rem;padding:12px}
+.gs{grid-template-columns:repeat(7,minmax(0,1fr));gap:.6rem}@media(max-width:900px){.gs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tvm.full{grid-template-columns:minmax(0,1fr)}.tvm.full aside{display:none}.tvm.full .main{padding:0}
+.arena{position:relative;flex:1;min-height:0;height:calc(100vh - 3.6rem);background:#231a3a}.arena canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{position:fixed;inset:0;z-index:5;background:var(--ink);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+.ctop{display:flex;gap:12px;align-items:center;color:#fff;padding:10px 16px;font-size:1.1rem}.ctop small{opacity:.7;font-size:13px}
+.cb{flex:1;display:grid;grid-template-columns:1.15fr 1fr;gap:12px;padding:0 12px 28px}.col{display:grid;grid-template-rows:1fr 1.3fr;gap:12px}
+.z{border-radius:24px;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 1.8rem "Lilita One",sans-serif;text-align:center;touch-action:none;position:relative}.z em{font-style:normal;font-size:3.2rem;line-height:1.1;pointer-events:none}.z.dn_{filter:brightness(1.25)}.b2{background:var(--teal)}.b3{background:#6b3fa0}.wide{grid-column:1/-1}
+.st{background:#3a2f58}.st i{width:92px;height:92px;border-radius:50%;background:var(--y);pointer-events:none}.st span{position:absolute;bottom:18px;opacity:.7;font-size:1.2rem;pointer-events:none}
+.lob{grid-template-columns:12rem minmax(0,1fr)}.lob .stage{min-height:9rem}.main{gap:.8rem}@media(max-width:900px){.lob{grid-template-columns:minmax(0,1fr)}}
+.lob{grid-template-columns:10.5rem minmax(0,1fr)}.code{font-size:1.7rem}.gs .g h3{font-size:1.1rem}@media(max-width:900px){.lob{grid-template-columns:minmax(0,1fr)}}

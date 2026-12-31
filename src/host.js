@@ -3,17 +3,18 @@ let S=null,room=null,dirty=0,saveT=0;
 const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const online=()=>Object.values(S.p).filter(p=>p.on),P=id=>S.p[id];
 const captain=()=>online().sort((a,b)=>a.j-b.j)[0]?.id;
-function newNight(code){S={code,ph:'lobby',p:{},hist:[],rounds:5,used:[],usedQ:{},v:0,g:null,r:0,d:{},t0:Date.now(),end:0,arts:{},seq:0}}
-function enter(ph,secs,d){S.ph=ph;S.t0=Date.now();S.end=secs?S.t0+secs*1000:0;if(d)S.d=d;if(['ask','draw','guess','bluff','vote','write','call'].includes(ph))for(const p of Object.values(S.p))p.act=0;bump()}
+function newNight(code){S={trk:Math.random()*3|0,code,ph:'lobby',p:{},hist:[],rounds:5,used:[],usedQ:{},v:0,g:null,r:0,d:{},t0:Date.now(),end:0,arts:{},seq:0}}
+function enter(ph,secs,d){S.ph=ph;S.t0=Date.now();S.end=secs?S.t0+secs*1000:0;if(d)S.d=d;if(['ask','draw','guess','bluff','vote','write','call','ready'].includes(ph))for(const p of Object.values(S.p))p.act=0;bump()}
 const bump=()=>{if(!dirty)dirty=setTimeout(flush,70)};
 function flush(){dirty=0;S.v=Math.max(S.v+1,Date.now());V=view();V.at=performance.now();room?.send({t:'s',s:V});draw();clearTimeout(saveT);saveT=setTimeout(()=>store.set('gn-host2',S),400)}
 function view(){const now=Date.now(),d=S.d,pub={...d};delete pub.picks;delete pub.tales;if(S.ph!='reveal')delete pub.real;delete pub.fakes;delete pub.votes;delete pub.found;delete pub.secret;if(S.ph!='result'){delete pub.ans;delete pub.note;delete pub.word}delete pub.queue;delete pub.deal;
- const me={};for(const p of Object.values(S.p)){const m=me[p.id]={ack:p.ack};if(d.picks?.[p.id])m.pick=d.picks[p.id];if(S.ph=='draw'&&d.deal?.[p.id])m.prompt=PROMPTS[d.deal[p.id]].t;if(d.found?.[p.id])m.found=d.found[p.id].map(i=>PROMPTS[d.secret].k[i][0]);if(d.fakes?.[p.id])m.fake=d.fakes[p.id];if(d.votes?.[p.id]!=null)m.vote=d.votes[p.id];if(S.ph=='write'&&d.tales[p.id])m.tale=d.tales[p.id];if(p.msg)m.msg=p.msg}
+ const me={};for(const p of Object.values(S.p)){const m=me[p.id]={ack:p.ack};if(d.picks?.[p.id])m.pick=d.picks[p.id];if(S.ph=='draw'&&d.deal?.[p.id])m.prompt=PROMPTS[d.deal[p.id]].t;if(d.found?.[p.id])m.found=d.found[p.id].map(i=>PROMPTS[d.secret].k[i][0]);if(d.fakes?.[p.id])m.fake=d.fakes[p.id];if(d.votes?.[p.id]!=null)m.vote=d.votes[p.id];if(S.ph=='write'&&d.tales[p.id])m.tale=d.tales[p.id];if(S.ph=='play'&&p.hud)m.hud=p.hud;if(p.msg)m.msg=p.msg}
  return{v:S.v,code:S.code,ph:S.ph,g:S.g,r:S.r,rounds:turns(),left:S.end?Math.max(0,S.end-now):0,len:S.end?S.end-S.t0:0,el:now-S.t0,len_:S.rounds,cap:captain(),d:pub,me,hist:S.hist.slice(-8),
   p:Object.values(S.p).map(({id,n,a,c,x,on,w,act})=>({id,n,a,c,x,on,w,act})).sort((a,b)=>b.c-a.c)}}
 function pay(id,n){const p=P(id);if(p){p.c+=n;p.x+=n}}
 function startGame(g){if(!GAMES[g]||online().length<GAMES[g].min)return;S.g=g;S.r=0;S.arts={};for(const p of Object.values(S.p)){p.x=0;p.base=p.c}
  if(GAMES[g].q)return nextRound();
+ if(GAMES[g].pad){S.d={};return enter('ready',30)}
  if(g=='lie'){for(const p of Object.values(S.p))p.msg='';S.d={tales:{},gid:Date.now()};return enter('write',180)}
  S.d={deal:{}};for(const p of online())deal(p.id);enter('draw',90)}
 function deal(id){let free=PROMPTS.map((_,i)=>i).filter(i=>!S.used.includes(i));if(!free.length){S.used=Object.values(S.d.deal);free=PROMPTS.map((_,i)=>i).filter(i=>!S.used.includes(i))}const i=shuf(free)[0];S.used.push(i);S.d.deal[id]=i}
@@ -58,15 +59,16 @@ function near(a,b){const pl=x=>x.length>3?x.replace(/s$/,''):x;a=pl(a);b=pl(b);i
 function hits(text,keys){const w=norm(text),all=[...w,...w.slice(1).map((x,i)=>w[i]+x),...w.slice(2).map((x,i)=>w[i]+w[i+1]+x)];return keys.map((k,i)=>k.some(s=>all.some(x=>near(x,s)))?i:-1).filter(i=>i>=0)}
 function finishGame(){const ps=Object.values(S.p),e={g:S.g,d:{}};let top=0;for(const p of ps){const n=p.c-(p.base??p.c);e.d[p.id]=n;p.x=n;top=Math.max(top,n)}
  const best=top?ps.filter(p=>e.d[p.id]==top).map(p=>p.id):[];for(const id of best)P(id).w++;S.hist.push(e);S.d={best,top};sfx('fanfare');enter('final',0)}
-function next(){const f={show:()=>enter('ask',S.d.secs),ask:()=>GAMES[S.g].race?run():settle(),result:nextRound,draw:nextArt,guess:reveal,bluff:toVote,vote:reveal,reveal:()=>S.g=='lie'?nextTale():nextArt(),write:nextTale,call:endTale,final:()=>enter('lobby',0,{})}[S.ph];f&&f()}
-function doneCheck(){const d=S.d,o=online().filter(p=>p.id!=d.by||!['guess','bluff','vote','call'].includes(S.ph));if(!['ask','draw','guess','bluff','vote','write','call'].includes(S.ph)||!o.length)return;
+function next(){const f={ready:startPlay,show:()=>enter('ask',S.d.secs),ask:()=>GAMES[S.g].race?run():settle(),result:nextRound,draw:nextArt,guess:reveal,bluff:toVote,vote:reveal,reveal:()=>S.g=='lie'?nextTale():nextArt(),write:nextTale,call:endTale,final:()=>enter('lobby',0,{})}[S.ph];f&&f()}
+function doneCheck(){const d=S.d,o=online().filter(p=>p.id!=d.by||!['guess','bluff','vote','call'].includes(S.ph));if(!['ask','draw','guess','bluff','vote','write','call','ready'].includes(S.ph)||!o.length)return;
  if(o.every(p=>p.act||(S.ph=='draw'&&d.deal[p.id]==null))&&!S.soon){S.soon=1;const ph=S.ph,t0=S.t0;setTimeout(()=>{S.soon=0;if(S.ph==ph&&S.t0==t0)next()},900)}}
 function tick(){if(!S)return;const now=Date.now(),d=S.d;let ch=0;for(const p of Object.values(S.p)){const on=now-p.seen<14000;if(on!=p.on){p.on=on;ch=1}}if(ch){bump();doneCheck()}
  if(S.end&&now>S.end+(S.ph=='draw'||S.ph=='write'?2500:0))S.ph=='run'?settle():next()}
-const CTRL={start:a=>S.ph=='lobby'&&startGame(a.g),next:a=>{if(S.ph!='run'&&(!a.ph||a.ph==S.ph))next()},quit:()=>{if(!['lobby','podium','run'].includes(S.ph))finishGame()},podium:()=>{if(S.ph=='lobby'){sfx('fanfare');enter('podium',0,{})}},lobby:()=>S.ph=='podium'&&enter('lobby',0,{}),
+const CTRL={start:a=>S.ph=='lobby'&&startGame(a.g),next:a=>{if(!['run','play'].includes(S.ph)&&(!a.ph||a.ph==S.ph))next()},quit:()=>{if(!['lobby','podium','run'].includes(S.ph))finishGame()},podium:()=>{if(S.ph=='lobby'){sfx('fanfare');enter('podium',0,{})}},lobby:()=>S.ph=='podium'&&enter('lobby',0,{}),
  rounds:a=>{if(S.ph=='lobby'&&[3,5,10].includes(a.n)){S.rounds=a.n;bump()}},reset:()=>{for(const p of Object.values(S.p))Object.assign(p,{c:0,x:0,w:0});S.hist=[];enter('lobby',0,{})},kick:a=>{delete S.p[a.id];bump()}};
 const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 const PLAY={
+ ready(p){if(S.ph=='ready'&&!p.act){p.act=1;sfx('pop')}},
  pick(p,a){const d=S.d,g=S.g;if(S.ph!='ask'||d.typed||!int(a.k,0,(d.opts||d.m).length-1)||(g=='sumo'&&!int(a.m,0,3)))return;d.picks[p.id]={k:a.k,m:a.m|0};if(!p.act)sfx('pop');p.act=1},
  word(p,a){const d=S.d;if(S.ph!='ask'||!d.typed||p.act)return;if(norm(String(a.x||'').slice(0,40)).join('')==d.word){d.picks[p.id]={k:0};p.act=1;p.msg='';sfx('pop')}else p.msg='Not that one. Keep trying.'},
  art(p,a){if(S.ph!='draw'||S.d.deal[p.id]==null||!Array.isArray(a.s))return;let n=0;S.arts[p.id]=a.s.filter(s=>Array.isArray(s)&&int(s[0],0,9)&&s[1]>0&&s[1]<200&&Array.isArray(s[2])&&s[2].length>1&&s[2].every(Number.isFinite)&&(n+=s[2].length)<20000);if(a.done&&!p.act){p.act=1;sfx('pop')}},
@@ -79,6 +81,7 @@ const PLAY={
  vote(p,a){const d=S.d;if(S.ph!='vote'||p.id==d.by||!int(a.k,0,d.opts.length-1)||d.opts[a.k].by.includes(p.id))return;d.votes[p.id]=a.k;p.act=1;sfx('pop')}};
 function fromPhone(m){if(!S||typeof m.id!='string'||m.id.length>40||m.id in{})return;let p=S.p[m.id];
  if(m.t=='hi'){if(p){p.seen=Date.now();if(!p.on){p.on=true;bump()}}if(!(m.v>=S.v))bump();if(m.need&&m.need==S.d.art)sendArt();return}
+ if(m.t=='in')return padIn(m);if(m.t=='rtc')return rtcHost(m);
  if(m.t!='do'||!m.a||typeof m.a!='object')return;const a=m.a;
  if(a.t=='join'){let n=String(a.n||'').replace(/\s+/g,' ').trim().slice(0,14);if(!n)return;if(!p&&Object.keys(S.p).length>=24)return;const taken=x=>Object.values(S.p).some(q=>q.id!=m.id&&q.n.toLowerCase()==x.toLowerCase());let k=1,b=n;while(taken(n))n=b.slice(0,12)+' '+ ++k;
   if(!p){const used=Object.values(S.p).map(q=>q.a);let i=0;while(used.includes(i))i++;p=S.p[m.id]={id:m.id,a:i,c:0,base:0,x:0,w:0,act:0,j:Date.now(),ack:0,msg:''};if(S.ph=='draw')deal(p.id);sfx('join')}p.n=n}
@@ -86,5 +89,5 @@ function fromPhone(m){if(!S||typeof m.id!='string'||m.id.length>40||m.id in{})re
  if(Object.hasOwn(PLAY,a.t)){PLAY[a.t](p,a);doneCheck()}else if(Object.hasOwn(CTRL,a.t)&&captain()==p.id&&!['kick','reset'].includes(a.t))CTRL[a.t](a);bump()}
 // --- sounds ---
 let AC=null,mute=!!store.get('gn-mute');
-function sfx(k){if(!AC||mute)return;const n={pop:[[660,0,.07]],join:[[440,0,.09],[660,.09,.12]],go:[[392,0,.12],[392,.16,.12],[784,.32,.35]],win:[[523,0,.1],[659,.1,.1],[784,.2,.25]],lose:[[330,0,.18],[262,.2,.35]],crash:[[140,0,.3],[90,.12,.5]],fanfare:[[523,0,.14],[523,.16,.1],[523,.28,.1],[698,.4,.3],[880,.7,.5]]}[k]||[];
+function sfx(k){if(!AC||mute)return;const n={pop:[[660,0,.07]],join:[[440,0,.09],[660,.09,.12]],go:[[392,0,.12],[392,.16,.12],[784,.32,.35]],win:[[523,0,.1],[659,.1,.1],[784,.2,.25]],lose:[[330,0,.18],[262,.2,.35]],bump:[[180,0,.09],[120,.03,.12]],crash:[[140,0,.3],[90,.12,.5]],fanfare:[[523,0,.14],[523,.16,.1],[523,.28,.1],[698,.4,.3],[880,.7,.5]]}[k]||[];
  for(const[f,at,d]of n){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at;o.type=k=='crash'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}}

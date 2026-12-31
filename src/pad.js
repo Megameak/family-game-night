@@ -1,0 +1,26 @@
+// ---------- Phone as a controller, and the direct phone-to-TV link ----------
+// Inputs go straight to the TV over the local network when possible, else through the relay.
+const CTL={x:0,y:0,h:0,n:0,j:0};let link=null,padDirty=0,padSent=0,seqN=Date.now(),lastTap='';const holds={};
+const gathered=pc=>new Promise(r=>{if(pc.iceGatheringState=='complete')return r();const t=setTimeout(r,1500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState=='complete'){clearTimeout(t);r()}})});
+async function rtcPhone(){if(!window.RTCPeerConnection||link?.busy||link?.dc?.readyState=='open')return;try{link?.pc.close();const pc=new RTCPeerConnection(),dc=pc.createDataChannel('in',{ordered:false,maxRetransmits:0}),me=link={pc,dc,busy:1,k:Math.random()};setTimeout(()=>me.busy=0,9000);dc.onopen=()=>{me.busy=0;draw()};dc.onclose=()=>draw();
+ await pc.setLocalDescription(await pc.createOffer());await gathered(pc);room?.send({t:'rtc',id:pid,k:me.k,sdp:pc.localDescription.sdp})}catch{link=null}}
+const rtcAnswer=m=>{if(m.to==pid&&link&&m.k==link.k&&link.pc.signalingState=='have-local-offer')link.pc.setRemoteDescription({type:'answer',sdp:m.sdp}).catch(()=>{})};
+const RTC={};async function rtcHost(m){if(!window.RTCPeerConnection||typeof m.sdp!='string'||!S.p[m.id])return;try{RTC[m.id]?.close();const pc=RTC[m.id]=new RTCPeerConnection();pc.ondatachannel=e=>{e.channel.onmessage=q=>{try{const d=JSON.parse(q.data);if(d.t=='in')padIn({...d,id:m.id})}catch{}}};
+ await pc.setRemoteDescription({type:'offer',sdp:m.sdp});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);room?.send({t:'rtc',to:m.id,k:m.k,sdp:pc.localDescription.sdp})}catch{}}
+// TV side: the latest input from each phone.  n and j are running counts, so a lost message loses nothing.
+const INP={};function padIn(m){const p=S?.p[m.id];if(!p||![m.x,m.y,m.n,m.j,m.q].every(Number.isFinite))return;const o=INP[m.id];if(o&&m.q<=o.q)return;p.seen=Date.now();
+ const i=INP[m.id]??={n0:m.n,j0:m.j};if(m.n<i.n0)i.n0=m.n;if(m.j<i.j0)i.j0=m.j;Object.assign(i,{x:clamp(m.x,-1,1),y:clamp(m.y,-1,1),h:!!m.h,n:m.n,j:m.j,q:m.q,at:performance.now()})}
+const take=(i,k,max)=>{const d=Math.min(max,i[k]-i[k+'0']);i[k+'0']=i[k];return d};
+function padSend(force){const t=performance.now();if(!V||V.ph!='play'||(!force&&t-padSent<(padDirty?35:220)))return;padSent=t;padDirty=0;const m={t:'in',id:pid,q:++seqN,x:+CTL.x.toFixed(2),y:+CTL.y.toFixed(2),h:CTL.h,n:CTL.n,j:CTL.j};
+ if(link?.dc?.readyState=='open')link.dc.send(JSON.stringify(m));else room?.send(m,0)}
+setInterval(()=>{if(!TV)padSend()},20);
+const stick=(z,h,e)=>{const r=60;let x=(e.clientX-h.x)/r,y=(e.clientY-h.y)/r;const l=Math.hypot(x,y);if(z.dataset.ctl=='steer')y=0;else if(l>1){x/=l;y/=l}CTL.x=clamp(x,-1,1);CTL.y=clamp(y,-1,1);z.firstElementChild.style.transform=`translate(${CTL.x*r}px,${CTL.y*r}px)`;padDirty=1};
+app.addEventListener('pointerdown',e=>{const z=e.target.closest('[data-ctl]');if(!z||TV)return;e.preventDefault();const c=z.dataset.ctl;try{z.setPointerCapture(e.pointerId)}catch{}holds[e.pointerId]={c,z,x:e.clientX,y:e.clientY};z.classList.add('dn_');
+ if(c=='hold')CTL.h=1;if(c=='act')CTL.n++;if(c=='jump')CTL.j++;if(c=='L'||c=='R'){if(lastTap!=c){CTL.n++;lastTap=c}}if(c!='steer'&&c!='stick'){navigator.vibrate?.(12);padDirty=1;padSend(1)}});
+addEventListener('pointermove',e=>{const h=holds[e.pointerId];if(h&&(h.c=='steer'||h.c=='stick'))stick(h.z,h,e)});
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{const h=holds[e.pointerId];if(!h)return;delete holds[e.pointerId];h.z.classList.remove('dn_');if(h.c=='hold')CTL.h=0;if(h.c=='steer'||h.c=='stick'){CTL.x=CTL.y=0;h.z.firstElementChild.style.transform=''}padDirty=1;padSend(1)});
+app.addEventListener('contextmenu',e=>e.target.closest('[data-ctl]')&&e.preventDefault());
+const HOW={kart:['Slide your left thumb to steer. You speed up by yourself.','Hold Drift in a corner, then let go for a boost.','Drive through the crates, then tap Item to use what you get.'],smash:['Slide your left thumb to move your sumo.','Tap Charge to slam into people.','Stay inside. The ring gets smaller!'],derby:['Tap Left, Right, Left, Right as fast as you can.','Tap Jump just before each fence.','First past the post wins.']};
+function padHtml(me){const h=me.hud||{},g=V.g,top=`<div class="ctop"><b>${esc(who(pid).n)}</b><span class="sp"></span><b>${esc(h.t||'')}</b><small>${link?.dc?.readyState=='open'?'Direct':'Relay'}</small></div>`;
+ if(!V.d.in.includes(pid))return`<div class="ph" data-k="late"><h2>This one has started</h2><p>Watch the big screen. You're in for the next game.</p></div>`;
+ return`<div class="ctl ${g}" data-k="ctl${g}">${top}<div class="cb">${g=='derby'?'<div class="z" data-ctl="L">Left</div><div class="z b2" data-ctl="R">Right</div><div class="z b3 wide" data-ctl="jump">Jump!</div>':g=='kart'?`<div class="z st" data-ctl="steer"><i></i><span>Steer</span></div><div class="col"><div class="z b3" data-ctl="act">${h.i?`<em>${ITEMS[h.i][0]}</em>${ITEMS[h.i][1]}`:'No item'}</div><div class="z b2" data-ctl="hold">Drift</div></div>`:`<div class="z st" data-ctl="stick"><i></i><span>Move</span></div><div class="z b2" data-ctl="act">Charge!</div>`}</div></div>`}

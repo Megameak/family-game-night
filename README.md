@@ -14,6 +14,10 @@ Phones can only reach it at an `https://` web address. Any free static host work
 
 If the big screen is refreshed, choose **Carry on last game**.
 
+## Phone-controlled games
+Kart Chaos, Sumo Smash and Gallop Derby use each phone as a controller. When a phone is on the same Wi-Fi as the big screen it links to it directly, which is fastest ("Direct" shows in the corner). Otherwise it uses the relay. The big screen needs a browser with WebGL for the 3D karts; without it, the race shows as a map.
+The top three players score 3, 2 and 1 points. Everywhere else, a right answer is 1 point. 3D drawing by three.js (MIT).
+
 ## How phones connect
 Messages go through a free public relay (EMQX, HiveMQ or Mosquitto, whichever answers first). They are encrypted with a key made from the 6-character game code, so anyone with the code can join. These relays come with no uptime promise.
 To use your own relay, add `?broker=wss://your-relay/mqtt` to the address.
